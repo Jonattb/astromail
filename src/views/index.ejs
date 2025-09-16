@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="forest">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 Astromail</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+
+    <style>
+      [x-cloak] {
+        display: none;
+      }
+
+      *, body {
+        font-family: 'Rubik', sans-serif;
+      }
+    </style>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/resize@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/prettier@3.0.0/standalone.js"></script>
+    <script src="https://unpkg.com/prettier@3.0.0/plugins/html.js"></script>
+      
+  </head>
+  <body class="overflow-hidden">
+    <div
+      class="w-full flex" 
+      x-data="{
+        selectedTemplate: <%= JSON.stringify(selectedTemplate) %>,
+        collapse: $persist(false).using(sessionStorage),
+        viewMode: $persist('fullpage'),
+        showCode: false,
+        fixed: false
+      }"
+    >
+      <%- include('shared/sidebar') %>
+      <%- include('shared/content') %>
+    </div>
+  </body>
+</html>

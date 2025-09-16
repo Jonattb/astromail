@@ -1,0 +1,114 @@
+<template x-if="showCode">
+  <div
+    class="absolute inset-0 p-4 overflow-auto gap-4 flex items-center justify-center"
+    x-data="{
+      copied: false,
+      tab: $persist('HTML').using(sessionStorage),
+      fetchCode() {
+        if(!this.selectedTemplate) return;
+        if(!this.tab) return;
+        if(!this.showCode) return;
+
+        fetch('/_render?path=' + this.selectedTemplate.relativePath + '&engine=' + this.tab)
+          .then(response => response.text())
+          .then(data => {
+            this.formatCode(data).then(formatted => {
+              this.$refs.codeBlock.textContent = formatted;
+            });
+          });
+      },
+      copyCode() {
+        if(!this.$refs.codeBlock) return;
+        this.copied = true;
+        navigator.clipboard.writeText(this.$refs.codeBlock.innerText);
+        setTimeout(() => {
+          this.copied = false;
+        }, 2000);
+      },
+      formatCode(code) {
+        try {
+          return prettier.format(code, {
+            parser: 'html',
+            plugins: prettierPlugins,
+            tabWidth: 2,
+            printWidth: 80
+          });
+        } catch (error) {
+          return code;
+        }
+      }
+    }"
+    x-init="
+      fetchCode();
+      $watch('tab', () => {
+        fetchCode();
+      });
+    "
+  >
+    <div class="w-full max-w-[800px] flex flex-col h-full max-h-[700px] overflow-hidden">
+      <div role="tablist" class="tabs tabs-lift flex-nowrap overflow-y-hidden overflow-x-auto">
+        <button
+          type="button"
+          role="tab"
+          class="tab flex-none"
+          :class="{ 'tab-active [--tab-bg:var(--color-base-300)] [--tab-border-color:var(--color-base-100)]': tab === 'HTML' }"
+          @click="tab = 'HTML'"
+        >
+          <img src="https://www.svgrepo.com/show/250466/html.svg" alt="HTML" class="inline size-4 mr-2" />
+          HTML
+        </button>
+        <% enginesAvailable.forEach(function(engine){ %>
+          <button
+            type="button"
+            role="tab"
+            class="tab flex-none"
+            :class="{ 'tab-active [--tab-bg:var(--color-base-300)] [--tab-border-color:var(--color-base-100)]': tab === '<%= engine.name %>' }"
+            @click="tab = '<%= engine.name %>'"
+          >
+            <% if (engine.icon) { %>
+              <img src="<%= engine.icon %>" alt="<%= engine.name %>" class="inline size-4 mr-2" />
+            <% } %>
+            <%= engine.name %>
+          </button>
+        <% }) %>
+      </div>
+      <div
+        class="overflow-auto h-full rounded-lg bg-base-300 p-4 relative"
+        :class="{
+          'rounded-tl-none': tab == 'HTML'
+        }"
+      >
+        <div class="sticky top-1 z-10">
+          <button
+            type="button"
+            class="btn btn-sm btn-circle btn-ghost absolute right-0 top-0"
+            @click="copyCode()"
+            title="Copy to clipboard"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="fill-current size-5"
+              viewBox="0 0 24 24"
+              x-show="!copied"
+            >
+              <path d="M20 2H10c-1.103 0-2 .897-2 2v4H4c-1.103 0-2 .897-2 2v10c0 1.103.897 2 2 2h10c1.103 0 2-.897 2-2v-4h4c1.103 0 2-.897 2-2V4c0-1.103-.897-2-2-2zM4 20V10h10l.002 10H4zm16-6h-4v-4c0-1.103-.897-2-2-2h-4V4h10v10z"></path>
+            </svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="fill-current size-6"
+              viewBox="0 0 24 24"
+              x-show="copied"
+              x-cloak
+            >
+              <path d="m10 15.586-3.293-3.293-1.414 1.414L10 18.414l9.707-9.707-1.414-1.414z"></path>
+            </svg>
+          </button>
+        </div>
+        <pre><code
+          x-ref="codeBlock"
+          class="whitespace-pre-wrap overflow-auto"
+        ></code></pre>
+      </div>
+    </div>
+  </div>
+</template>

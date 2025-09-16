@@ -1,0 +1,155 @@
+---
+import { get } from "../store.js";
+import { getEngine } from "../engine.js";
+import { getData } from "../schema.js";
+
+// Typed conditions that map to JavaScript expressions
+type ArrayCondition = `${string} ${"in?" | "not_in?"} ${string}`;
+type ComparisonCondition =
+  `${string} ${">" | "<" | ">=" | "<=" | "==" | "!="} ${string}`;
+type StateCondition = `${string} ${"blank?" | "present?"}`;
+type StringCondition = `${string} ${"start_with?" | "end_with?"} ${string}`;
+type NumberCondition = `${string} ${"even?" | "odd?"}`;
+
+type ConditionType =
+  | ArrayCondition
+  | ComparisonCondition
+  | StateCondition
+  | StringCondition
+  | NumberCondition;
+
+interface Props {
+  condition: ConditionType;
+}
+
+const engine = getEngine();
+const SHOW_CODE = !!engine && get("SHOW_CODE");
+const data = getData();
+
+const definitions: string[] = [];
+const keys = Object.keys(data);
+keys.forEach((key) => {
+  definitions.push(`const ${key.toString()} = ${JSON.stringify(data[key])};`);
+});
+
+const { condition } = Astro.props as Props;
+
+// Transform friendly condition syntax to JavaScript
+function transformCondition(conditionStr: string): string {
+  const trimmed = conditionStr.trim();
+
+  // Simple boolean: "open" -> "!!open", "!open" -> "!open"
+  // if (!trimmed.includes(" ")) {
+  //   return trimmed.startsWith("!") ? trimmed : `!!${trimmed}`;
+  // }
+
+  const parts = trimmed.split(" ");
+
+  // Two-part conditions: "a blank?"
+
+  if (parts.length === 2) {
+    const [varName, operator] = parts;
+
+    if (isVariable(varName) && data[varName] === undefined) {
+      throw new Error(`Undefined variable in condition: ${varName}`);
+    }
+
+    switch (operator) {
+      case "blank?":
+        return `(Array.isArray(${varName}) ? ${varName}.length === 0 : (typeof ${varName} === 'object' && ${varName} !== null) ? Object.keys(${varName}).length === 0 : (typeof ${varName} === 'string') ? ${varName}.length === 0 : !${varName})`;
+      case "present?":
+        return `(Array.isArray(${varName}) ? ${varName}.length > 0 : (typeof ${varName} === 'object' && ${varName} !== null) ? Object.keys(${varName}).length > 0 : (typeof ${varName} === 'string') ? ${varName}.length > 0 : !!${varName})`;
+      case "even?":
+        return `(typeof ${varName} === 'number' && ${varName} % 2 === 0)`;
+      case "odd?":
+        return `(typeof ${varName} === 'number' && ${varName} % 2 !== 0)`;
+      default:
+        throw new Error(`Unknown operator in condition: ${operator}`);
+    }
+  }
+
+  // Three-part conditions: "a in? b"
+  if (parts.length === 3) {
+    const [varA, operator, varB] = parts;
+
+    // Check if varA is a variable (not a literal value)
+    if (isVariable(varA) && data[varA] === undefined) {
+      throw new Error(`Undefined variable in condition: ${varA}`);
+    }
+
+    // Check if varB is a variable (not a literal value)
+    if (isVariable(varB) && data[varB] === undefined) {
+      throw new Error(`Undefined variable in condition: ${varB}`);
+    }
+
+    switch (operator) {
+      case "in?":
+        return `(Array.isArray(${varB}) && ${varB}.includes(${varA}))`;
+      case "not_in?":
+        return `(Array.isArray(${varB}) && !${varB}.includes(${varA}))`;
+      case "start_with?":
+        return `(typeof ${varA} === 'string' && typeof ${varB} === 'string' && ${varA}.startsWith(${varB}))`;
+      case "end_with?":
+        return `(typeof ${varA} === 'string' && typeof ${varB} === 'string' && ${varA}.endsWith(${varB}))`;
+      case ">":
+      case "<":
+      case ">=":
+      case "<=":
+      case "==":
+      case "!=":
+        return `${varA} ${operator} ${varB}`;
+      default:
+        throw new Error(`Unknown operator in condition: ${operator}`);
+    }
+  }
+
+  // If no transformation needed, return as-is
+  return trimmed;
+}
+
+function isVariable(v: string): boolean {
+  // String literals are wrapped in quotes
+  if (
+    (v.startsWith('"') && v.endsWith('"')) ||
+    (v.startsWith("'") && v.endsWith("'"))
+  ) {
+    return false;
+  }
+
+  // Numbers (integers or decimals)
+  if (/^\d+(\.\d+)?$/.test(v)) {
+    return false;
+  }
+
+  // Booleans
+  if (v === "true" || v === "false") {
+    return false;
+  }
+
+  // Everything else is a variable
+  return true;
+}
+
+const jsCondition = transformCondition(condition);
+
+const result = eval(`
+  ${definitions.join("\n")}
+  ${jsCondition}
+`);
+---
+
+<>
+  {
+    SHOW_CODE ? (
+      <Fragment
+        set:html={engine.if(condition, await Astro.slots.render("default"))}
+      />
+    ) : (
+      <Fragment>
+        {result ? (
+          <Fragment set:html={await Astro.slots.render("default")} />
+        ) : null}
+      </Fragment>
+    )
+  }
+</>

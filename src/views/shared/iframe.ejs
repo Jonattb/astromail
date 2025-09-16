@@ -1,0 +1,15 @@
+<template x-if="!showCode">
+  <div
+    class="absolute inset-0 flex items-center justify-center"
+  >
+    <iframe
+      :src="'/_render?path=' + selectedTemplate.relativePath"
+      class="border-0"
+      :class="{
+        'w-80 h-[600px] rounded-lg shadow-lg': viewMode === 'mobile',
+        'w-[800px] h-[600px] rounded-lg shadow-lg': viewMode === 'desktop',
+        'w-full h-full': viewMode === 'fullpage'
+      }"
+    ></iframe>
+  </div>
+</template>

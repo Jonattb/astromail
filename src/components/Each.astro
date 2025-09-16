@@ -1,0 +1,55 @@
+---
+import { get } from "../store.js";
+import { getEngine } from "../engine.js";
+import { getData, setTemporalData } from "../schema.js";
+
+interface Props {
+  items: string;
+  itemName?: string;
+  itemIndex?: string;
+}
+
+const engine = getEngine();
+const SHOW_CODE = !!engine && get("SHOW_CODE");
+
+const { items, itemName = "item", itemIndex = "index" } = Astro.props as Props;
+const data = getData();
+
+const value = data[items];
+if (!value) {
+  throw new Error(`No value found for key "${items}"`);
+}
+
+if (!itemName) {
+  throw new Error("Each component requires an itemName prop");
+}
+
+if (!Array.isArray(value)) {
+  throw new Error(`The value for key "${items}" is not an array`);
+}
+---
+
+<>
+  {
+    SHOW_CODE ? (
+      <Fragment
+        set:html={engine.each(
+          items,
+          await Astro.slots.render("default"),
+          itemName,
+          itemIndex
+        )}
+      />
+    ) : (
+      <Fragment>
+        {Array.isArray(value) &&
+          value.map(async (item, index) => {
+            setTemporalData(itemName, item);
+            setTemporalData(itemIndex, index);
+            const renderedSlot = await Astro.slots.render("default");
+            return <Fragment key={index} set:html={renderedSlot} />;
+          })}
+      </Fragment>
+    )
+  }
+</>

@@ -1,0 +1,47 @@
+{
+  "name": "astromail",
+  "version": "1.0.0",
+  "description": "Email template development tool for Astro with React interface",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "echo \"No tests yet\"",
+    "lint": "echo \"No linting yet\""
+  },
+  "keywords": [
+    "astro",
+    "astro-integration",
+    "email",
+    "templates",
+    "development",
+    "react",
+    "mjml",
+    "email-development"
+  ],
+  "author": "Tu Nombre",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tu-usuario/astromail"
+  },
+  "bugs": {
+    "url": "https://github.com/tu-usuario/astromail/issues"
+  },
+  "homepage": "https://github.com/tu-usuario/astromail#readme",
+  "dependencies": {
+    "chokidar": "4.0.3",
+    "ejs": "3.1.10"
+  },
+  "peerDependencies": {
+    "astro": "4.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,185 @@
+
+<button
+  x-show="collapse"
+  type="button"
+  class="btn btn-ghost btn-circle absolute bottom-4 left-4 z-50"
+  @click="collapse = !collapse"
+  x-cloak
+>
+  <svg xmlns="http://www.w3.org/2000/svg" class="fill-current size-6" viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h9v14H5zm11 14V5h3v14z"></path></svg>
+</button>
+
+<div
+  x-show="fixed && !collapse"
+  x-transition.opacity
+  class="inset-0 fixed bg-black/30 z-30"
+  @click="collapse = true;"
+  x-cloak
+></div>
+
+<div
+  x-show="!collapse"
+  x-data="templateSearch()"
+  x-init="init()"
+  @keydown.window="handleKeydown($event)"
+  @keydown.escape="query = ''; results = []"
+  class="h-screen bg-base-200 w-[400px] overflow-auto flex-none"
+  :class="{
+    'fixed z-40 shadow-lg': fixed,
+  }"
+  
+  x-cloak
+  x-transition:enter="transition-all ease-in-out duration-300"
+  x-transition:enter-start="opacity-0 -translate-x-full"
+  x-transition:enter-end="opacity-100 translate-x-0"
+  x-transition:leave="transition-all ease-in-out duration-300"
+  x-transition:leave-start="opacity-100 translate-x-0"
+  x-transition:leave-end="opacity-0 -translate-x-full"
+  x-resize.document="$width < 1024 ? collapse = true : null; fixed = $width < 1024"
+>
+
+  <div
+    class="text-muted flex items-center gap-2 font-bold text-lg py-4 pl-6 pr-4 justify-between"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" class="fill-current size-6" viewBox="0 0 24 24"><path d="M15.78 15.84S18.64 13 19.61 12c3.07-3 1.54-9.18 1.54-9.18S15 1.29 12 4.36C9.66 6.64 8.14 8.22 8.14 8.22S4.3 7.42 2 9.72L14.25 22c2.3-2.33 1.53-6.16 1.53-6.16zm-1.5-9a2 2 0 0 1 2.83 0 2 2 0 1 1-2.83 0zM3 21a7.81 7.81 0 0 0 5-2l-3-3c-2 1-2 5-2 5z"></path></svg>
+    <span
+      class="sr-only"
+    >Astromail</span>
+    <div class="flex items-center gap-1">
+      <%- include('theme') %>
+      <button
+        type="button"
+        class="btn btn-ghost btn-circle"
+        @click="collapse = !collapse"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="fill-current size-6" viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h9v14H5zm11 14V5h3v14z"></path></svg>
+      </button>
+    </div>
+  </div>
+  <div class="divider my-0 h-px"></div>
+  <div class="px-4 my-4">
+    <label class="input input-md w-full">
+      <svg class="h-[1em] flex-none opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <g
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          stroke-width="2.5"
+          fill="none"
+          stroke="currentColor"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </g>
+      </svg>
+      <input
+        x-ref="searchInput"
+        type="search"
+        class="grow"
+        placeholder="Search"
+        x-model="query"
+        @input="search"
+      />
+      <kbd class="kbd kbd-sm">⇧</kbd>
+      <kbd class="kbd kbd-sm">F</kbd>
+    </label>
+  </div>
+  <div id="template-menu">
+    <!-- Original tree when no search -->
+    <div x-show="!query || query.length < 2">
+      <%- sidebarHTML %>
+    </div>
+    
+    <!-- Search results -->
+    <div x-show="query && query.length >= 2" x-cloak>
+      <div x-show="results.length === 0" class="text-center text-base-content/60 py-4">
+        No templates found for "<span x-text="query"></span>"
+      </div>
+      
+      <ul x-show="results.length > 0" class="menu menu-lg w-full">
+        <template x-for="result in results" :key="result.item.relativePath">
+          <li>
+            <a
+              href="#" 
+              @click.prevent="selectTemplate(result.item)"
+              class="flex items-center gap-2 justify-between"
+            >
+              <div class="flex items-center gap-2">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="1.5"
+                  stroke="currentColor"
+                  class="size-5 flex-none"
+                  x-show="!result.item.isComponent"
+                  x-cloak
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="fill-current size-5"
+                  x-show="result.item.isComponent"
+                  x-cloak
+                  viewBox="0 0 24 24"
+                ><path d="M19 10V7c0-1.103-.897-2-2-2h-3c0-1.654-1.346-3-3-3S8 3.346 8 5H5c-1.103 0-2 .897-2 2v3.881l.659.239C4.461 11.41 5 12.166 5 13s-.539 1.59-1.341 1.88L3 15.119V19c0 1.103.897 2 2 2h3.881l.239-.659C9.41 19.539 10.166 19 11 19s1.59.539 1.88 1.341l.239.659H17c1.103 0 2-.897 2-2v-3c1.654 0 3-1.346 3-3s-1.346-3-3-3zm0 4h-2l-.003 5h-2.545c-.711-1.22-2.022-2-3.452-2s-2.741.78-3.452 2H5v-2.548C6.22 15.741 7 14.43 7 13s-.78-2.741-2-3.452V7h5V5a1 1 0 0 1 2 0v2h5v5h2a1 1 0 0 1 0 2z"></path></svg>
+                <span x-text="result.item.name"></span>
+              </div>
+              <small class="opacity-60" x-text="result.item.relativePath"></small>
+            </a>
+          </li>
+        </template>
+      </ul>
+    </div>
+  </div>
+</div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js"></script>
+<script>
+  function templateSearch() {
+    return {
+      query: '',
+      results: [],
+      fuse: null,
+      templates: <%- JSON.stringify(templates) %>,
+      
+      init() {
+        this.fuse = new Fuse(this.templates, {
+          keys: ['name', 'relativePath'],
+          threshold: 0.4,
+          minMatchCharLength: 2
+        });
+      },
+
+      handleKeydown(event) {
+        if (event.shiftKey && event.key === 'F') {
+          event.preventDefault();
+          this.$refs.searchInput.focus();
+          this.$refs.searchInput.select();
+        }
+      },
+
+      
+      search() {
+        if (this.query.length < 2) {
+          this.results = [];
+          return;
+        }
+        
+        this.results = this.fuse.search(this.query);
+      },
+      
+      selectTemplate(template) {
+        this.selectedTemplate = template;
+        this.showCode = false;
+        const queryString = `template=${template.relativePath}`;
+        window.history.replaceState({}, '', `${window.location.pathname}?${queryString}`);
+
+        if(this.fixed) {
+          this.collapse = true;
+        }
+      }
+    }
+}
+</script>

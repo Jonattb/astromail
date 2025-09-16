@@ -1,0 +1,39 @@
+---
+import { get } from "../store.js";
+import { getEngine } from "../engine.js";
+import { getData } from "../schema.js";
+
+const engine = getEngine();
+const SHOW_CODE = !!engine && get("SHOW_CODE");
+
+const {
+  key,
+  value: defaultValue,
+  as: Component = Fragment,
+  ...restProps
+} = Astro.props;
+const data = getData();
+
+const value = defaultValue || data[key];
+if (data[key] === undefined && !SHOW_CODE) {
+  console.warn(`Key "${key}" not found in data.`);
+}
+
+const slotContent = await Astro.slots.render("default");
+---
+
+<>
+  {
+    SHOW_CODE ? (
+      <Fragment set:html={engine.output(key)} />
+    ) : (
+      <Component {...restProps}>
+        {value || value === 0 ? (
+          value + ""
+        ) : (
+          <Fragment set:html={slotContent} />
+        )}
+      </Component>
+    )
+  }
+</>
